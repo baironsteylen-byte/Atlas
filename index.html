@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Atlas Cerebral Interactivo — Neuropsicología</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c10;--surface:#111418;--card:#161b22;--border:#21262d;
+    --accent:#e8c97e;--accent2:#7eb8e8;--text:#e6edf3;--muted:#7d8590;
+    --highlight:rgba(232,201,126,0.12);
+    --col-tronco:#e87eb8;--col-cerebelo:#b87ee8;--col-diencefalo:#7eb8e8;
+    --col-limbico:#7ee8a2;--col-ganglios:#e8c97e;--col-frontal:#e8a07e;
+    --col-parietal:#7ec8e8;--col-temporal:#a7e87e;--col-occipital:#e87e7e;--col-insula:#e8c47e;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden;}
+  header{padding:2.5rem 2rem 1.5rem;text-align:center;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
+  header::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:600px;height:300px;background:radial-gradient(ellipse,rgba(126,184,232,0.08) 0%,transparent 70%);pointer-events:none;}
+  header h1{font-family:'Playfair Display',serif;font-size:clamp(1.6rem,3.5vw,2.6rem);color:var(--accent);letter-spacing:0.02em;}
+  header p{color:var(--muted);font-size:0.82rem;margin-top:0.4rem;font-family:'DM Mono',monospace;letter-spacing:0.08em;}
+  nav{display:flex;flex-wrap:wrap;gap:0.4rem;padding:1rem 1.5rem;border-bottom:1px solid var(--border);justify-content:center;position:sticky;top:0;z-index:100;background:rgba(10,12,16,0.96);backdrop-filter:blur(12px);}
+  nav button{padding:0.35rem 0.85rem;border-radius:2rem;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'DM Mono',monospace;font-size:0.7rem;cursor:pointer;transition:all 0.2s;letter-spacing:0.04em;}
+  nav button:hover,nav button.active{border-color:var(--accent);color:var(--accent);background:var(--highlight);}
+  .main{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 140px);}
+  @media(max-width:860px){.main{grid-template-columns:1fr;}}
+  .sidebar{border-right:1px solid var(--border);padding:1.2rem;overflow-y:auto;max-height:calc(100vh - 140px);position:sticky;top:52px;}
+  .region-list{display:flex;flex-direction:column;gap:0.4rem;}
+  .region-item{padding:0.75rem 0.9rem;border-radius:9px;border:1px solid var(--border);cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:0.6rem;}
+  .region-item:hover{background:var(--card);border-color:var(--muted);}
+  .region-item.active{border-color:var(--dot-color);background:rgba(255,255,255,0.04);}
+  .region-dot{width:9px;height:9px;border-radius:50%;background:var(--dot-color);flex-shrink:0;box-shadow:0 0 5px var(--dot-color);}
+  .region-name{font-size:0.82rem;font-weight:500;color:var(--text);}
+  .region-level{font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);margin-left:auto;padding:0.12rem 0.45rem;border-radius:2rem;border:1px solid var(--border);white-space:nowrap;}
+  .sidebar-title{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:0.7rem;padding-bottom:0.5rem;border-bottom:1px solid var(--border);}
+  .content{padding:1.8rem;overflow-y:auto;}
+  .welcome{text-align:center;padding:4rem 2rem;max-width:480px;margin:0 auto;}
+  .welcome .big{font-size:3rem;opacity:0.25;}
+  .welcome h2{font-family:'Playfair Display',serif;font-size:1.3rem;color:var(--text);margin-bottom:0.7rem;margin-top:0.5rem;}
+  .welcome p{font-size:0.83rem;color:var(--muted);line-height:1.7;}
+  .progress-bar{height:3px;background:var(--border);border-radius:2px;margin-top:2.5rem;overflow:hidden;}
+  .progress-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--col-tronco),var(--col-diencefalo),var(--col-limbico),var(--col-frontal));width:0;transition:width 0.5s ease;}
+  .progress-label{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);text-align:center;margin-top:0.5rem;}
+  .detail-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:1.6rem;margin-bottom:1.2rem;animation:fadeUp 0.3s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+  .img-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin-bottom:1.2rem;}
+  .img-card{border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--surface);}
+  .img-card img{width:100%;height:180px;object-fit:cover;display:block;transition:transform 0.3s;cursor:zoom-in;}
+  .img-card img:hover{transform:scale(1.03);}
+  .img-card .img-caption{padding:0.55rem 0.8rem;font-family:'DM Mono',monospace;font-size:0.6rem;color:var(--muted);line-height:1.4;}
+  .img-placeholder{width:100%;height:180px;display:flex;align-items:center;justify-content:center;background:var(--surface);color:var(--muted);font-family:'DM Mono',monospace;font-size:0.7rem;flex-direction:column;gap:0.5rem;}
+  .lightbox{position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:9999;display:none;align-items:center;justify-content:center;padding:2rem;}
+  .lightbox.open{display:flex;}
+  .lightbox img{max-width:90vw;max-height:85vh;border-radius:8px;box-shadow:0 20px 80px rgba(0,0,0,0.8);}
+  .lightbox-close{position:absolute;top:1.5rem;right:1.5rem;background:none;border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;}
+  .lightbox-caption{position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);text-align:center;max-width:500px;}
+  .detail-header{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1.3rem;}
+  .detail-icon{width:46px;height:46px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+  .detail-title{font-family:'Playfair Display',serif;font-size:1.4rem;color:var(--text);}
+  .detail-subtitle{font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);margin-top:0.25rem;}
+  .detail-badge{display:inline-block;padding:0.18rem 0.65rem;border-radius:2rem;font-family:'DM Mono',monospace;font-size:0.62rem;border:1px solid;margin-top:0.35rem;}
+  .tabs{display:flex;gap:0.2rem;margin-bottom:1.3rem;border-bottom:1px solid var(--border);padding-bottom:0;flex-wrap:wrap;}
+  .tab-btn{padding:0.45rem 0.9rem;border:none;background:none;color:var(--muted);font-family:'DM Mono',monospace;font-size:0.68rem;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;letter-spacing:0.04em;margin-bottom:-1px;}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .info-block{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1rem;}
+  .info-block-title{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.55rem;}
+  .info-block ul{list-style:none;display:flex;flex-direction:column;gap:0.4rem;}
+  .info-block ul li{font-size:0.81rem;color:var(--text);display:flex;align-items:flex-start;gap:0.5rem;line-height:1.45;}
+  .info-block ul li::before{content:'▸';font-size:0.6rem;margin-top:0.18rem;flex-shrink:0;color:var(--accent);}
+  .analogy-box{background:rgba(232,201,126,0.06);border:1px solid rgba(232,201,126,0.2);border-radius:11px;padding:1.1rem;margin-bottom:1.1rem;}
+  .analogy-box .label{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--accent);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;}
+  .analogy-box p{font-size:0.83rem;line-height:1.65;color:var(--text);font-style:italic;}
+  .damage-box{background:rgba(232,126,126,0.06);border:1px solid rgba(232,126,126,0.2);border-radius:11px;padding:1.1rem;margin-bottom:1.1rem;}
+  .damage-box .label{font-family:'DM Mono',monospace;font-size:0.62rem;color:#e87e7e;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem;}
+  .damage-box ul{list-style:none;display:flex;flex-direction:column;gap:0.4rem;}
+  .damage-box ul li{font-size:0.81rem;color:var(--text);display:flex;align-items:flex-start;gap:0.5rem;line-height:1.45;}
+  .damage-box ul li::before{content:'⚠';font-size:0.6rem;margin-top:0.12rem;flex-shrink:0;color:#e87e7e;}
+  .note-box{background:rgba(126,184,232,0.06);border:1px solid rgba(126,184,232,0.2);border-radius:11px;padding:1rem;margin-bottom:1rem;}
+  .note-box .label{font-family:'DM Mono',monospace;font-size:0.62rem;color:var(--accent2);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.4rem;}
+  .note-box p{font-size:0.81rem;line-height:1.6;color:var(--text);}
+  .cisura-item{display:flex;align-items:flex-start;gap:1rem;padding:0.55rem 0;border-bottom:1px solid var(--border);}
+  .cisura-item:last-child{border-bottom:none;}
+  .cisura-name{font-size:0.8rem;font-weight:500;color:var(--accent2);min-width:130px;}
+  .cisura-desc{font-size:0.76rem;color:var(--muted);line-height:1.4;}
+  .connections-row{display:flex;flex-wrap:wrap;gap:0.4rem;margin-bottom:1.1rem;}
+  .conn-tag{padding:0.25rem 0.65rem;border-radius:2rem;font-family:'DM Mono',monospace;font-size:0.65rem;border:1px solid var(--border);color:var(--muted);cursor:pointer;transition:all 0.2s;}
+  .conn-tag:hover{border-color:var(--accent2);color:var(--accent2);}
+  .nav-btns{display:flex;gap:0.8rem;flex-wrap:wrap;margin-top:0.5rem;}
+  .nav-btn{padding:0.55rem 1.1rem;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);font-family:'DM Mono',monospace;font-size:0.72rem;cursor:pointer;transition:all 0.2s;}
+  .nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .l1{background:rgba(232,126,184,0.12);border-color:var(--col-tronco);color:var(--col-tronco)}
+  .l2{background:rgba(184,126,232,0.12);border-color:var(--col-cerebelo);color:var(--col-cerebelo)}
+  .l3{background:rgba(126,184,232,0.12);border-color:var(--col-diencefalo);color:var(--col-diencefalo)}
+  .l4{background:rgba(126,232,162,0.12);border-color:var(--col-limbico);color:var(--col-limbico)}
+  .l5{background:rgba(232,201,126,0.12);border-color:var(--col-ganglios);color:var(--col-ganglios)}
+  .l6{background:rgba(232,160,126,0.12);border-color:var(--col-frontal);color:var(--col-frontal)}
+  .l7{background:rgba(126,200,232,0.12);border-color:var(--col-parietal);color:var(--col-parietal)}
+  .l8{background:rgba(167,232,126,0.12);border-color:var(--col-temporal);color:var(--col-temporal)}
+  .l9{background:rgba(232,126,126,0.12);border-color:var(--col-occipital);color:var(--col-occipital)}
+  .l10{background:rgba(232,196,126,0.12);border-color:var(--col-insula);color:var(--col-insula)}
+  ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">✕</button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+</div>
+
+<header>
+  <h1>Atlas Cerebral Interactivo</h1>
+  <p>neuropsicología y educación · de abajo hacia arriba · del centro hacia afuera</p>
+</header>
+
+<nav>
+  <button class="active" onclick="filterLevel('all',this)">Todas</button>
+  <button onclick="filterLevel('1',this)">Tronco encefálico</button>
+  <button onclick="filterLevel('2',this)">Cerebelo</button>
+  <button onclick="filterLevel('3',this)">Diencéfalo</button>
+  <button onclick="filterLevel('4',this)">Sist. Límbico</button>
+  <button onclick="filterLevel('5',this)">Ganglios Basales</button>
+  <button onclick="filterLevel('6',this)">L. Frontal</button>
+  <button onclick="filterLevel('7',this)">L. Parietal</button>
+  <button onclick="filterLevel('8',this)">L. Temporal</button>
+  <button onclick="filterLevel('9',this)">L. Occipital</button>
+  <button onclick="filterLevel('10',this)">Ínsula / Cisuras</button>
+</nav>
+
+<div class="main">
+  <aside class="sidebar">
+    <div class="sidebar-title">Estructuras · inferior → superior</div>
+    <div class="region-list" id="regionList"></div>
+  </aside>
+  <main class="content">
+    <div class="welcome" id="welcomeMsg">
+      <div class="big">🧠</div>
+      <h2>Selecciona una estructura</h2>
+      <p>Cada estructura incluye imágenes anatómicas reales de dominio público, funciones, analogías y síndromes por daño. Navega de abajo hacia arriba.</p>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0 / 14 estructuras exploradas</div>
+    </div>
+    <div id="detailArea" style="display:none"></div>
+  </main>
+</div>
+
+<script>
+const REGIONS = [
+  {
+    id:'bulbo',name:'Bulbo Raquídeo',latin:'Medulla oblongata',level:'1',levelName:'Tronco Encefálico',
+    color:'var(--col-tronco)',colorClass:'l1',emoji:'🫁',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/35/Gray698.png/320px-Gray698.png',caption:"Gray's Anatomy — Bulbo raquídeo, vista lateral (dominio público)"},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/1311_Brain_Stem.jpg/320px-1311_Brain_Stem.jpg',caption:'Tronco encefálico completo: bulbo, protuberancia y mesencéfalo'}
+    ],
+    where:'Base del tronco encefálico, justo por encima de la médula espinal. Si bajas por el cerebro hasta el cuello, es lo primero que encuentras.',
+    analogy:'Es el "cuarto de máquinas" del barco: no lo ves, no piensas en él, pero si falla, el barco se hunde. Controla las funciones automáticas de las que depende la vida.',
+    functions:['Regulación de la respiración y la frecuencia cardíaca','Control de la presión arterial','Reflejos de deglución, tos y vómito','Transmisión de señales entre cerebro y médula espinal','Ciclos de sueño-vigilia (formación reticular)'],
+    damage:['Daño severo = muerte inmediata o coma irreversible','Síndrome de enclaustramiento (locked-in): conciencia intacta, parálisis total','Alteraciones graves del ritmo cardíaco y respiratorio','Disfagia (dificultad para tragar)','Nistagmo (movimientos oculares involuntarios)'],
+    connections:['Médula espinal','Protuberancia','Cerebelo','Tálamo'],
+    cisuras:[],nerves:'Núcleos de los pares craneales IX, X, XI, XII',
+    note:'Es la estructura filogenéticamente más antigua. Aparece en todos los vertebrados. Su daño bilateral es incompatible con la vida.'
+  },
+  {
+    id:'protuberancia',name:'Protuberancia',latin:'Pons',level:'1',levelName:'Tronco Encefálico',
+    color:'var(--col-tronco)',colorClass:'l1',emoji:'🌉',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/1311_Brain_Stem.jpg/320px-1311_Brain_Stem.jpg',caption:'Tronco encefálico: la protuberancia es la región central abultada'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a4/Gray694.png/280px-Gray694.png',caption:"Gray's Anatomy — Sección transversal de la protuberancia (dominio público)"}
+    ],
+    where:'Entre el bulbo raquídeo y el mesencéfalo. Su nombre en latín (pons = puente) lo dice todo: conecta el cerebelo con el resto del cerebro.',
+    analogy:'Como un intercambiador de autopista: recibe información de muchos lados y la redirige. Sin él, el cerebelo quedaría aislado del resto del sistema.',
+    functions:['Puente de comunicación entre cerebelo y corteza cerebral','Control de movimientos oculares y faciales','Regulación del sueño REM','Procesamiento de señales auditivas y vestibulares','Modulación del dolor'],
+    damage:['Síndrome de Millard-Gubler: parálisis facial ipsilateral + hemiplejía contralateral','Trastornos graves del sueño REM','Ataxia (falta de coordinación)','Diplopía (visión doble)','Disartria'],
+    connections:['Bulbo raquídeo','Cerebelo','Mesencéfalo','Corteza motora'],
+    cisuras:[],nerves:'Pares craneales V, VI, VII, VIII',
+    note:'El locus coeruleus, principal fuente de norepinefrina del cerebro, se encuentra en la protuberancia.'
+  },
+  {
+    id:'mesencefalo',name:'Mesencéfalo',latin:'Mesencephalon',level:'1',levelName:'Tronco Encefálico',
+    color:'var(--col-tronco)',colorClass:'l1',emoji:'🔭',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a1/Gray715.png/280px-Gray715.png',caption:"Gray's Anatomy — Sección del mesencéfalo mostrando la sustancia negra (dominio público)"},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/1311_Brain_Stem.jpg/320px-1311_Brain_Stem.jpg',caption:'Mesencéfalo: la porción superior del tronco encefálico'}
+    ],
+    where:'La parte superior del tronco encefálico, justo debajo del diencéfalo. Relativamente pequeño pero denso en funciones vitales.',
+    analogy:'Como el director de tráfico aéreo: coordina información visual y auditiva, dirige los ojos hacia estímulos importantes y controla reflejos automáticos de orientación.',
+    functions:['Control de movimientos oculares (colículos superiores)','Integración visual y auditiva refleja','Producción de dopamina (sustancia negra y área tegmental ventral)','Regulación del estado de alerta','Analgesia (sustancia gris periacueductal)'],
+    damage:['Enfermedad de Parkinson (degeneración de la sustancia negra)','Síndrome de Parinaud: incapacidad de mover los ojos hacia arriba','Alucinaciones visuales','Alteraciones de la conciencia','Temblor, rigidez, bradicinesia'],
+    connections:['Diencéfalo','Protuberancia','Ganglios basales','Sistema límbico'],
+    cisuras:[],nerves:'Pares craneales III y IV',
+    note:'La sustancia negra del mesencéfalo produce el 80% de la dopamina cerebral. Su pérdida progresiva es la causa del Parkinson.'
+  },
+  {
+    id:'cerebelo',name:'Cerebelo',latin:'Cerebellum',level:'2',levelName:'Cerebelo',
+    color:'var(--col-cerebelo)',colorClass:'l2',emoji:'⚙️',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/14/Cerebellum_animation_small.gif/280px-Cerebellum_animation_small.gif',caption:'Cerebelo — ubicación en el encéfalo (animación 3D, en naranja)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/CerebellumRegions.jpg/320px-CerebellumRegions.jpg',caption:'Regiones funcionales del cerebelo: vermis, hemisferios y flóculo'}
+    ],
+    where:'En la fosa craneal posterior, detrás del tronco encefálico y debajo del lóbulo occipital. Tiene su propia corteza con láminas muy finas llamadas fólios.',
+    analogy:'El cerebelo es el "corrector ortográfico" del movimiento: no inicia los movimientos, pero los ajusta en tiempo real para que sean precisos y fluidos. También aprende habilidades motoras automáticas.',
+    functions:['Coordinación y precisión del movimiento voluntario','Mantenimiento del equilibrio y la postura','Aprendizaje motor procedimental (andar en bici, tocar un instrumento)','Cálculo del tiempo y velocidad de los movimientos','Participación en el lenguaje y funciones cognitivas'],
+    damage:['Ataxia cerebelosa: movimientos descoordinados, tambaleo al caminar','Dismetría: error al estimar distancias al alcanzar objetos','Disdiadococinesia: incapacidad de alternar movimientos rápidos','Temblor intencional (empeora al acercarse al objetivo)','Disartria cerebelosa: habla arrastrada'],
+    connections:['Tronco encefálico (pons)','Corteza motora','Tálamo','Médula espinal'],
+    cisuras:['Cisura horizontal del cerebelo: divide lóbulos superior e inferior','Cisura prima: la más prominente de la cara superior'],
+    note:'Aunque representa solo el 10% del volumen cerebral, contiene más del 50% de todas las neuronas del cerebro.'
+  },
+  {
+    id:'talamo',name:'Tálamo',latin:'Thalamus',level:'3',levelName:'Diencéfalo',
+    color:'var(--col-diencefalo)',colorClass:'l3',emoji:'📡',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d4/Thalamus_small.gif/280px-Thalamus_small.gif',caption:'Tálamo — ubicación central en el encéfalo (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/9/90/Thalamic_nuclei.png/320px-Thalamic_nuclei.png',caption:'Núcleos talámicos y sus conexiones con diferentes áreas de la corteza'}
+    ],
+    where:'En el centro geométrico del cerebro. Masa ovoide a cada lado del tercer ventrículo. Si pones el dedo en el centro del cerebro, lo estás tocando.',
+    analogy:'El tálamo es la "sala de servidores" del cerebro: toda la información sensorial —excepto el olfato— pasa obligatoriamente por aquí antes de llegar a la corteza. Es el gran relevador central.',
+    functions:['Relevo de toda la información sensorial hacia la corteza','Regulación del nivel de conciencia y alerta','Modulación de la atención y el sueño','Integración motora (con ganglios basales y cerebelo)','Participación en la memoria (núcleos mediodorsales)'],
+    damage:['Síndrome de dolor talámico: dolor crónico intenso, alodinia','Amnesia severa (tipo Korsakoff)','Alteraciones profundas de la conciencia','Déficits sensoriales hemisomáticos','Trastornos del sueño graves'],
+    connections:['Corteza cerebral (todas las áreas)','Hipocampo','Ganglios basales','Cerebelo','Tronco encefálico'],
+    cisuras:[],
+    note:'El tálamo tiene ~50 núcleos distintos, cada uno conectado con áreas específicas de la corteza. Es el distribuidor maestro del cerebro.'
+  },
+  {
+    id:'hipotalamo',name:'Hipotálamo',latin:'Hypothalamus',level:'3',levelName:'Diencéfalo',
+    color:'var(--col-diencefalo)',colorClass:'l3',emoji:'🌡️',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Hypothalamus_small.gif/280px-Hypothalamus_small.gif',caption:'Hipotálamo — ubicación debajo del tálamo (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0b/HypothalamicNuclei.PNG/320px-HypothalamicNuclei.PNG',caption:'Núcleos hipotalámicos y sus funciones específicas de regulación'}
+    ],
+    where:'Debajo del tálamo (hypo = debajo), del tamaño de una almendra. Pesa apenas 4 gramos pero controla funciones vitales masivas. Justo encima de la hipófisis.',
+    analogy:'Es el "termostato inteligente" del cuerpo: regula temperatura, hambre, sed y ritmos circadianos. Como un CEO que controla la homeostasis desde una oficina pequeña pero con enorme poder.',
+    functions:['Regulación de la temperatura corporal','Control del hambre, saciedad y sed','Regulación del eje hipotálamo-hipófisis (hormonas)','Control del ritmo circadiano','Respuesta al estrés (eje HPA: cortisol)'],
+    damage:['Hiperfagia insaciable (lesión del núcleo ventromedial)','Diabetes insípida (sin producción de ADH)','Alteraciones graves del ritmo circadiano','Disregulación térmica (hiper o hipotermia)','Cambios drásticos de conducta y personalidad'],
+    connections:['Hipófisis','Tálamo','Amígdala','Hipocampo','Formación reticular'],
+    cisuras:[],
+    note:'A pesar de su tamaño minúsculo, el hipotálamo produce más de 30 tipos de hormonas y neurotransmisores distintos.'
+  },
+  {
+    id:'amigdala',name:'Amígdala',latin:'Corpus amygdaloideum',level:'4',levelName:'Sistema Límbico',
+    color:'var(--col-limbico)',colorClass:'l4',emoji:'⚡',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8b/Amygdala_small.gif/280px-Amygdala_small.gif',caption:'Amígdala — ubicación en el lóbulo temporal medial (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a8/Amygdala_MRI_-_annotated.jpg/320px-Amygdala_MRI_-_annotated.jpg',caption:'Amígdala visible en resonancia magnética coronal — señalada con flecha'}
+    ],
+    where:'En el interior del lóbulo temporal, justo por delante del hipocampo. Hay dos, una en cada hemisferio. Su nombre viene del griego: almendra, por su forma.',
+    analogy:'La amígdala es la "alarma de seguridad" del cerebro: detecta amenazas y activa respuestas emocionales instantáneas. Es más rápida que el pensamiento consciente — actúa antes de que puedas darte cuenta.',
+    functions:['Detección y procesamiento del miedo y la amenaza','Condicionamiento emocional (aprender a tener miedo)','Modulación de la memoria emocional','Reconocimiento de expresiones faciales emocionales','Procesamiento de recompensas y motivación'],
+    damage:['Síndrome de Klüver-Bucy: pérdida del miedo, hipersexualidad, objetos en la boca','Incapacidad de reconocer el miedo en caras ajenas','Dificultad para condicionar respuestas emocionales','En PTSD: hiperactividad amigdalar persistente'],
+    connections:['Hipocampo','Hipotálamo','Corteza prefrontal','Tálamo','Ínsula'],
+    cisuras:[],
+    note:'La amígdala puede activar la respuesta de estrés 200 ms antes de que la corteza sea consciente del peligro. Por eso saltas antes de pensar.'
+  },
+  {
+    id:'hipocampo',name:'Hipocampo',latin:'Hippocampus',level:'4',levelName:'Sistema Límbico',
+    color:'var(--col-limbico)',colorClass:'l4',emoji:'📚',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a9/Hippocampus_small.gif/280px-Hippocampus_small.gif',caption:'Hipocampo — ubicación en la cara medial del lóbulo temporal (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/f/ff/Hippocampal_formation.gif/320px-Hippocampal_formation.gif',caption:'Formación hipocampal — estructura interna y circuito de Papez'}
+    ],
+    where:'En la cara medial del lóbulo temporal, curvado como un caballito de mar (de ahí su nombre). Hay dos, uno en cada hemisferio.',
+    analogy:'El hipocampo es el "indexador" de la memoria: no guarda los recuerdos él mismo (los guarda la corteza), pero crea los índices para recuperarlos. Como el catálogo de una biblioteca: sin él tienes todos los libros pero no puedes encontrar nada.',
+    functions:['Consolidación de la memoria declarativa (hechos y episodios)','Navegación espacial y memoria de mapas mentales','Codificación de experiencias nuevas en memoria a largo plazo','Participación en la imaginación del futuro','Regulación del eje del estrés'],
+    damage:['Amnesia anterógrada severa: incapacidad de formar nuevos recuerdos (caso H.M.)','Desorientación espacial total','Alzheimer: el hipocampo es una de las primeras áreas afectadas','El estrés crónico y cortisol elevado atrofian el hipocampo'],
+    connections:['Amígdala','Corteza entorrinal','Tálamo (núcleo anterior)','Corteza prefrontal'],
+    cisuras:[],
+    note:'El hipocampo es una de las pocas regiones donde ocurre neurogénesis adulta. El ejercicio físico la estimula; el estrés crónico la inhibe.'
+  },
+  {
+    id:'ganglios',name:'Ganglios Basales',latin:'Nuclei basales',level:'5',levelName:'Ganglios Basales',
+    color:'var(--col-ganglios)',colorClass:'l5',emoji:'🎛️',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/7/73/Basal_ganglia_and_related_structures_%282%29.svg/320px-Basal_ganglia_and_related_structures_%282%29.svg.png',caption:'Ganglios basales y estructuras relacionadas — diagrama anatómico'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/5a/Blausen_0103_BasalGanglia.png/320px-Blausen_0103_BasalGanglia.png',caption:'Vista 3D de los ganglios basales: núcleo caudado, putamen y globo pálido'}
+    ],
+    where:'Profundamente enterrados en el interior del cerebro, rodeando al tálamo. Incluyen: núcleo caudado, putamen (estriado), globo pálido, sustancia negra y núcleo subtalámico.',
+    analogy:'Los ganglios basales son el "filtro de conductas": constantemente reciben propuestas de acción de la corteza y deciden cuál se ejecuta y cuál se suprime. Como un portero que deja pasar solo a los invitados correctos.',
+    functions:['Selección y control de movimientos voluntarios','Aprendizaje de hábitos y rutinas motoras','Control de impulsos y toma de decisiones','Circuitos de recompensa (núcleo accumbens)','Regulación de la velocidad y fluidez del movimiento'],
+    damage:['Parkinson: bradicinesia, temblor en reposo, rigidez (pérdida de dopamina)','Huntington: movimientos coreicos involuntarios, demencia','TOC: circuitos cortico-estriato-talamocorticales hiperactivados','Síndrome de Tourette: tics motores y vocales','TDAH: disfunción en el circuito prefrontal-estriado'],
+    connections:['Corteza prefrontal','Mesencéfalo (sustancia negra)','Tálamo','Corteza motora'],
+    cisuras:[],
+    note:'El núcleo accumbens, parte de los ganglios basales, es el centro del placer y la adicción. Es donde actúan la cocaína, el alcohol y otros psicoactivos.'
+  },
+  {
+    id:'frontal',name:'Lóbulo Frontal',latin:'Lobus frontalis',level:'6',levelName:'Corteza Cerebral',
+    color:'var(--col-frontal)',colorClass:'l6',emoji:'🧭',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/0/0e/Frontal_lobe_animation_small.gif/280px-Frontal_lobe_animation_small.gif',caption:'Lóbulo frontal — ubicación (animación 3D, en azul)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/1/10/Broca%27s_area.png/300px-Broca%27s_area.png',caption:"Área de Broca (áreas 44-45) — producción del lenguaje, hemisferio izquierdo"},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Prefrontal_cortex.png/320px-Prefrontal_cortex.png',caption:'Subdivisiones de la corteza prefrontal: DLPFC, VMPFC, OFC'}
+    ],
+    where:'El lóbulo más anterior y grande del cerebro, por delante de la cisura de Rolando. Ocupa casi 1/3 de la corteza cerebral. Lo que está detrás de tu frente.',
+    analogy:'El lóbulo frontal es el "CEO del cerebro": planifica, toma decisiones, inhibe impulsos y te hace ser tú. Sin él, el resto del cerebro funciona pero sin dirección ni control. Es el último lóbulo en madurar (hasta los 25 años).',
+    functions:['Corteza prefrontal: planificación, toma de decisiones, control inhibitorio','Corteza motora primaria (área 4): ejecución de movimientos voluntarios','Área premotora: programación y secuenciación de movimientos','Área de Broca: producción del lenguaje (hemisferio izquierdo)','Funciones ejecutivas: memoria de trabajo, flexibilidad cognitiva, inhibición'],
+    damage:['Síndrome disejecutivo: impulsividad, falta de planificación, desinhibición','Caso Phineas Gage: cambio radical de personalidad tras lesión prefrontal','Afasia de Broca: producción del lenguaje entrecortada y telegráfica','Perseveración: incapacidad de cambiar de estrategia','Apatía profunda (lesiones mediales)'],
+    connections:['Parietal','Temporal','Tálamo','Ganglios basales','Sistema límbico'],
+    cisuras:['Cisura central o de Rolando: separa el lóbulo frontal del parietal','Cisura lateral o de Silvio: en su parte inferior delimita el lóbulo temporal','Surco frontal superior e inferior: dividen la corteza prefrontal en giros'],
+    note:'La corteza prefrontal ventromedial integra emoción y razón. Su lesión crea personas que razonan perfectamente pero toman pésimas decisiones (paciente Elliot de Damasio).'
+  },
+  {
+    id:'parietal',name:'Lóbulo Parietal',latin:'Lobus parietalis',level:'7',levelName:'Corteza Cerebral',
+    color:'var(--col-parietal)',colorClass:'l7',emoji:'🗺️',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b2/Parietal_lobe_animation_small.gif/280px-Parietal_lobe_animation_small.gif',caption:'Lóbulo parietal — ubicación (animación 3D, en amarillo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Sensory_Homunculus.png/220px-Sensory_Homunculus.png',caption:'Homúnculo somatosensorial de Penfield — mapa del cuerpo en la corteza parietal'}
+    ],
+    where:'Detrás del lóbulo frontal (separado por la cisura de Rolando), encima del temporal y delante del occipital. Es el lóbulo superior-posterior.',
+    analogy:'El lóbulo parietal es el "GPS y simulador del espacio": integra lo que tocas, dónde está tu cuerpo en el espacio y dónde están los objetos a tu alrededor. Mientras el temporal dice ¿qué es?, el parietal dice ¿dónde está?',
+    functions:['Corteza somatosensorial primaria: tacto, presión, temperatura, dolor','Percepción del cuerpo en el espacio (esquema corporal)','Procesamiento espacial: localización de objetos, navegación','Atención espacial y dirigida','Cálculo y procesamiento numérico'],
+    damage:['Síndrome de Gerstmann: acalculia, agrafía, desorientación derecha-izquierda, agnosia digital','Heminegligencia espacial (lesión parietal derecha: ignora mitad izquierda del espacio)','Apraxia: incapacidad de realizar movimientos aprendidos con objetos','Astereognosia: no reconocer objetos por el tacto'],
+    connections:['Frontal','Temporal','Occipital','Tálamo','Sistema límbico'],
+    cisuras:['Cisura central o de Rolando: lo separa del lóbulo frontal','Cisura intraparietal: divide lobulillo parietal superior e inferior','Cisura parietooccipital: límite con el lóbulo occipital'],
+    note:'El homúnculo de Penfield tiene manos y cara con representación desproporcionadamente grande por su alta densidad de receptores táctiles.'
+  },
+  {
+    id:'temporal',name:'Lóbulo Temporal',latin:'Lobus temporalis',level:'8',levelName:'Corteza Cerebral',
+    color:'var(--col-temporal)',colorClass:'l8',emoji:'🎵',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/5/54/Temporal_lobe_animation_small.gif/280px-Temporal_lobe_animation_small.gif',caption:'Lóbulo temporal — ubicación (animación 3D, en verde)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b1/Wernicke%27s_area.png/300px-Wernicke%27s_area.png',caption:"Área de Wernicke (área 22) — comprensión del lenguaje, hemisferio izquierdo"}
+    ],
+    where:'En la parte lateral inferior del cerebro, por debajo de la cisura de Silvio. A la altura de tus sienes. Contiene en su interior la amígdala y el hipocampo.',
+    analogy:'El lóbulo temporal es el "archivo de reconocimiento": identifica qué son las cosas (caras, objetos, palabras, melodías). Es el lóbulo de ¿qué es esto que estoy percibiendo?',
+    functions:['Corteza auditiva primaria (área 41): percepción del sonido','Área de Wernicke: comprensión del lenguaje (hemisferio izquierdo)','Reconocimiento de caras (área fusiforme de caras)','Memoria semántica: significados y conocimiento del mundo','Integración visual compleja (ruta ventral ¿qué?)'],
+    damage:['Afasia de Wernicke: comprensión abolida, habla fluida pero sin sentido (jargon)','Prosopagnosia: no reconocer caras, ni la propia','Agnosia auditiva: no reconocer sonidos u objetos por su sonido','Amnesia (por daño al hipocampo adyacente)','Alucinaciones auditivas (lesiones irritativas, epilepsia del lóbulo temporal)'],
+    connections:['Parietal','Occipital','Frontal','Sistema límbico','Tálamo'],
+    cisuras:['Cisura lateral de Silvio: lo separa del lóbulo frontal y parietal','Surco temporal superior','Surco temporal inferior'],
+    note:'La unión temporoparietal (TPJ) es crucial para la empatía, la teoría de la mente y la sensación de estar fuera del propio cuerpo.'
+  },
+  {
+    id:'occipital',name:'Lóbulo Occipital',latin:'Lobus occipitalis',level:'9',levelName:'Corteza Cerebral',
+    color:'var(--col-occipital)',colorClass:'l9',emoji:'👁️',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/e/e3/Occipital_lobe_animation_small.gif/280px-Occipital_lobe_animation_small.gif',caption:'Lóbulo occipital — ubicación posterior (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/6/60/Retinotopic_map.jpg/320px-Retinotopic_map.jpg',caption:'Mapa retinotópico en V1 — cada punto del campo visual tiene su lugar en la corteza'}
+    ],
+    where:'En la parte más posterior del cerebro, la que mira hacia la nuca. Es el más pequeño de los cuatro lóbulos y el más especializado.',
+    analogy:'El lóbulo occipital es la "pantalla de cine" del cerebro: recibe la señal bruta de los ojos y la convierte en imagen. Pero además tiene editores de video que procesan forma, color, movimiento y profundidad en áreas V1 a V5.',
+    functions:['Corteza visual primaria (V1, área 17): recepción de información visual básica','Corteza visual secundaria (V2-V5): color, movimiento, forma, profundidad','Organización topográfica del campo visual','Integración con rutas dorsales (¿dónde?) y ventrales (¿qué?)'],
+    damage:['Hemianopsia: pérdida de la mitad del campo visual','Ceguera cortical: ojos funcionan pero el cerebro no ve','Alucinaciones visuales (fenómeno de Charles Bonnet)','Alexia pura: no leer aunque se puede escribir','Agnosia visual: ver sin reconocer'],
+    connections:['Lóbulo temporal (ruta ventral)','Lóbulo parietal (ruta dorsal)','Tálamo (cuerpo geniculado lateral)'],
+    cisuras:['Cisura calcarina (sulcus calcarinus): donde está V1, la corteza visual primaria','Cisura parietooccipital: lo separa del lóbulo parietal','Cisura occipital transversa'],
+    note:'La fóvea ocupa menos del 1% de la retina pero representa el 25% de V1. Esto explica la alta resolución visual en el centro del campo.'
+  },
+  {
+    id:'insula',name:'Ínsula',latin:'Insula / Lobus insularis',level:'10',levelName:'Ínsula y Cisuras',
+    color:'var(--col-insula)',colorClass:'l10',emoji:'🫀',
+    images:[
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/b/b4/Insula_small.gif/280px-Insula_small.gif',caption:'Ínsula — el lóbulo oculto dentro de la cisura de Silvio (animación 3D, en rojo)'},
+      {url:'https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Lateral_sulcus2.png/320px-Lateral_sulcus2.png',caption:'Cisura lateral de Silvio abierta — la ínsula queda expuesta al separar los opérculos frontal, parietal y temporal'}
+    ],
+    where:'Escondida dentro de la cisura de Silvio, tapada por los lóbulos frontal, parietal y temporal (el opérculo). Solo se ve si abres la cisura lateral. Se le llama el lóbulo oculto.',
+    analogy:'La ínsula es el "sensor interno" del cerebro: monitorea el estado del cuerpo (latidos, náuseas, dolor, temperatura interna) y traduce esas sensaciones en emociones. Es la razón por la que sientes el miedo en el estómago.',
+    functions:['Interocepción: percepción del estado interno del cuerpo','Procesamiento del gusto','Integración de señales viscerales y emocionales','Empatía y reconocimiento del dolor ajeno','Autoconciencia corporal','Participación en la adicción y el ansia (craving)'],
+    damage:['Asimbolia al dolor: sentir el dolor pero sin sufrimiento emocional','Agnosia del gusto (ageusia cortical)','Anosognosia: no ser consciente del propio déficit','Alteraciones en la regulación emocional','Reducción de la empatía'],
+    connections:['Amígdala','Cingulado anterior','Corteza prefrontal','Hipotálamo','Tronco encefálico'],
+    cisuras:[
+      'Cisura lateral de Silvio (sulcus lateralis): la más llamativa del cerebro lateral, cubre la ínsula',
+      'Cisura central de Rolando (sulcus centralis): separa frontal y parietal, límite motor-somatosensorial',
+      'Cisura parietooccipital: visible en la cara medial, separa parietal y occipital',
+      'Cisura calcarina: en el occipital medial, alberga la corteza visual primaria V1',
+      'Cisura del cíngulo (sulcus cinguli): cara medial, rodea el cuerpo calloso',
+      'Surco intraparietal: divide el lóbulo parietal en superior e inferior'
+    ],
+    note:'La ínsula anterior está relacionada con la conciencia subjetiva de las emociones. Cuando sientes la ansiedad en el pecho, la ínsula es la que traduce esa señal corporal en sentimiento consciente.'
+  }
+];
+
+let visitedIds=new Set(),currentId=null,currentFilter='all';
+
+function getFiltered(l){return l==='all'?REGIONS:REGIONS.filter(r=>r.level===l);}
+
+function renderList(level){
+  document.getElementById('regionList').innerHTML=getFiltered(level).map(r=>`
+    <div class="region-item ${currentId===r.id?'active':''}" style="--dot-color:${r.color}" onclick="selectRegion('${r.id}')">
+      <span class="region-dot"></span>
+      <span class="region-name">${r.name}</span>
+      <span class="region-level">${r.levelName}</span>
+    </div>`).join('');
+}
+
+function selectRegion(id){
+  currentId=id;
+  const r=REGIONS.find(x=>x.id===id);
+  if(!r)return;
+  visitedIds.add(id);
+  updateProgress();
+  renderList(currentFilter);
+  renderDetail(r);
+  document.getElementById('welcomeMsg').style.display='none';
+  document.getElementById('detailArea').style.display='block';
+}
+
+function renderImages(images){
+  if(!images||!images.length)return '<p style="color:var(--muted);font-size:0.8rem;font-family:DM Mono,monospace">Sin imágenes disponibles para esta estructura.</p>';
+  return `<div class="img-gallery">${images.map(img=>`
+    <div class="img-card">
+      <img src="${img.url}" alt="${img.caption}" loading="lazy"
+        onerror="this.parentElement.innerHTML='<div class=img-placeholder><span>🖼️</span><span>Imagen no disponible</span></div>'"
+        onclick="openLightbox('${img.url}','${img.caption.replace(/'/g,String.fromCharCode(39))}')">
+      <div class="img-caption">${img.caption}</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderDetail(r){
+  const cisItems=r.cisuras&&r.cisuras.length
+    ?r.cisuras.map(c=>{const[n,...rest]=c.split(':');return`<div class="cisura-item"><div class="cisura-name">${n.trim()}</div><div class="cisura-desc">${rest.join(':').trim()||'—'}</div></div>`;}).join('')
+    :'<div class="cisura-item"><div class="cisura-desc" style="color:var(--muted)">Sin cisuras propias notables.</div></div>';
+
+  document.getElementById('detailArea').innerHTML=`
+  <div class="detail-card">
+    <div class="detail-header">
+      <div class="detail-icon" style="background:rgba(255,255,255,0.05);border:1px solid ${r.color}44">${r.emoji}</div>
+      <div>
+        <div class="detail-title">${r.name}</div>
+        <div class="detail-subtitle"><em>${r.latin}</em></div>
+        <span class="detail-badge ${r.colorClass}">${r.levelName}</span>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab(this,'t-overview')">Vista general</button>
+      <button class="tab-btn" onclick="showTab(this,'t-images')">🖼 Imágenes</button>
+      <button class="tab-btn" onclick="showTab(this,'t-functions')">Funciones</button>
+      <button class="tab-btn" onclick="showTab(this,'t-damage')">Si falla...</button>
+      <button class="tab-btn" onclick="showTab(this,'t-anatomy')">Anatomía</button>
+    </div>
+    <div id="t-overview">
+      <div class="info-block"><div class="info-block-title">📍 ¿Dónde está?</div><p style="font-size:0.83rem;line-height:1.7;color:var(--text)">${r.where}</p></div>
+      <div class="analogy-box"><div class="label">💡 Analogía para recordarla</div><p>${r.analogy}</p></div>
+      ${r.note?`<div class="note-box"><div class="label">🔬 Dato clave</div><p>${r.note}</p></div>`:''}
+      <div><div class="info-block-title" style="margin-bottom:0.5rem">🔗 Se conecta con</div><div class="connections-row">${(r.connections||[]).map(c=>`<span class="conn-tag">${c}</span>`).join('')}</div></div>
+    </div>
+    <div id="t-images" style="display:none">
+      ${renderImages(r.images)}
+      <p style="font-size:0.72rem;color:var(--muted);font-family:'DM Mono',monospace;margin-top:0.5rem">Clic en cualquier imagen para ampliarla. Fuentes: Wikimedia Commons (dominio público / CC).</p>
+    </div>
+    <div id="t-functions" style="display:none">
+      <div class="info-block"><div class="info-block-title">⚡ Funciones principales</div><ul>${r.functions.map(f=>`<li>${f}</li>`).join('')}</ul></div>
+    </div>
+    <div id="t-damage" style="display:none">
+      <div class="damage-box"><div class="label">⚠ Síntomas y síndromes por daño</div><ul>${r.damage.map(d=>`<li>${d}</li>`).join('')}</ul></div>
+    </div>
+    <div id="t-anatomy" style="display:none">
+      <div class="info-block"><div class="info-block-title">✂️ Cisuras y surcos relacionados</div>${cisItems}</div>
+      ${r.nerves?`<div class="note-box"><div class="label">Pares craneales</div><p>${r.nerves}</p></div>`:''}
+    </div>
+  </div>
+  <div class="nav-btns">${getPrevNext(currentId)}</div>`;
+}
+
+function showTab(btn,tabId){
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  ['t-overview','t-images','t-functions','t-damage','t-anatomy'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el)el.style.display=id===tabId?'block':'none';
+  });
+}
+
+function getPrevNext(id){
+  const f=getFiltered(currentFilter),idx=f.findIndex(r=>r.id===id);
+  let b='';
+  if(idx>0){const p=f[idx-1];b+=`<button class="nav-btn" onclick="selectRegion('${p.id}')">← ${p.name}</button>`;}
+  if(idx<f.length-1){const n=f[idx+1];b+=`<button class="nav-btn" onclick="selectRegion('${n.id}')">→ ${n.name}</button>`;}
+  return b;
+}
+
+function filterLevel(level,btn){
+  currentFilter=level;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderList(level);
+}
+
+function openLightbox(url,caption){
+  document.getElementById('lightboxImg').src=url;
+  document.getElementById('lightboxCaption').textContent=caption;
+  document.getElementById('lightbox').classList.add('open');
+}
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');}
+
+function updateProgress(){
+  const t=REGIONS.length,v=visitedIds.size;
+  const f=document.getElementById('progressFill'),l=document.getElementById('progressLabel');
+  if(f)f.style.width=`${(v/t)*100}%`;
+  if(l)l.textContent=`${v} / ${t} estructuras exploradas`;
+}
+
+renderList('all');
+</script>
+</body>
+</html>
